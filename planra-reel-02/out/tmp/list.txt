@@ -1,4 +1,0 @@
-file '/home/user/Y/planra-reel-02/out/tmp/seg0.mp4'
-file '/home/user/Y/planra-reel-02/out/tmp/seg1.mp4'
-file '/home/user/Y/planra-reel-02/out/tmp/seg2.mp4'
-file '/home/user/Y/planra-reel-02/out/tmp/seg3.mp4'
