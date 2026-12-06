@@ -3,13 +3,13 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const FPS = 30, END_CARD = 2.6;
 const lines = [
- ["A stair can fit the floor height perfectly, and still feel wrong under your feet.",0,5.146122],
- ["In 1675, François Blondel tied every step to the human stride. Two risers, plus one tread, should make one easy step: about sixty-three centimetres.",5.146122,12.277551],
- ["Yours: fifteen centimetre risers, forty centimetre treads. That's seventy. Too long for one stride, too short for two.",17.423673,9.717551],
- ["Twenty and eighteen? Fifty-eight. Steep, and your heel hangs off the edge.",27.141224,6.034286],
- ["Seventeen and twenty-eight makes sixty-two. A stride your body already knows.",33.17551,6.034286],
- ["Before your next section: double the riser, add the tread. Outside sixty to sixty-four? Re-divide the flight.",39.209796,8.045714],
- ["Save this for your next stair detail.",47.25551,2.507755],
+ ["A stair can fit the floor height perfectly, and still feel wrong under your feet.",0.000000,4.619804],
+ ["In 1675, François Blondel tied every step to the human stride. Two risers, plus one tread, should make one easy step: about sixty-three centimetres.",4.619804,10.255480],
+ ["Yours: fifteen centimetre risers, forty centimetre treads. That's seventy. Too long for one stride, too short for two.",14.875283,7.885109],
+ ["Twenty and eighteen? Fifty-eight. Steep, and your heel hangs off the edge.",22.760393,5.297052],
+ ["Seventeen and twenty-eight makes sixty-two. A stride your body already knows.",28.057445,4.764928],
+ ["Before your next section: double the riser, add the tread. Outside sixty to sixty-four? Re-divide the flight.",32.822373,6.554800],
+ ["Save this for your next stair detail.",39.377173,2.249433],
 ];
 const buf = fs.readFileSync(path.join(root,'assets/voice.pcm'));
 const pcm = new Int16Array(buf.buffer, buf.byteOffset, buf.length/2);
