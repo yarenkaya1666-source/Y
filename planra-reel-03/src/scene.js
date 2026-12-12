@@ -1,4 +1,4 @@
-// PlanRa — Typologies: one base module that grows (A 46 m² → A+B 60 m² → A+C 69 m²). 7 s, no voice.
+// PlanRa — Typologies (plan view): one base module that grows (A 46 m² → A+B 60 m² → A+C 69 m²). 7 s, no voice.
 // Design language: /CLAUDE.md (paper, greyscale 3D line render, light section cut, single ochre accent).
 (() => {
 const svg = document.getElementById('s');
@@ -40,123 +40,95 @@ const DEFS = `<defs>
 <filter id="shs" x="-30%" y="-60%" width="160%" height="220%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#000" flood-opacity=".13"/></filter>
 <pattern id="cutH" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${C.cut}"/><line x1="0" y1="0" x2="0" y2="7" stroke="#B9B8B3" stroke-width="1"/></pattern>
 <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#F1F0EB"/><circle cx="3" cy="4" r="1.1" fill="#A6A5A0"/><circle cx="10" cy="10" r=".9" fill="#B9B8B3"/><circle cx="11" cy="3" r=".7" fill="#C4C3BE"/></pattern>
-<clipPath id="draw"><rect x="0" y="580" width="1080" height="840"/></clipPath>
+<filter id="shw" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="5" dy="7" stdDeviation="5" flood-color="#000" flood-opacity=".12"/></filter>
+<clipPath id="draw"><rect x="0" y="575" width="1080" height="880"/></clipPath>
 </defs>`;
 const BG = `<image href="../assets/paper.jpg" width="1080" height="1920"/>`;
 const txt = (x, y, s, o = {}) => `<text x="${r1(x)}" y="${r1(y)}" font-family="${o.f || FB}" font-size="${o.size || 36}" font-weight="${o.w || 500}" fill="${o.fill || C.ink}" text-anchor="${o.anchor || 'start'}" letter-spacing="${o.ls || 0}"${o.op != null ? ` opacity="${r2(clamp(o.op))}"` : ''}>${s}</text>`;
 const mctx = document.createElement('canvas').getContext('2d');
 const measure = (s, font, ls = 0) => { mctx.font = font; return mctx.measureText(s).width + ls * s.length; };
 
-// ---------- camera ----------
-let CAM = null;
-function setCam(c) {
-  const th = c.th * Math.PI / 180, ph = c.ph * Math.PI / 180;
-  CAM = { ...c, ct: Math.cos(th), st: Math.sin(th), cp: Math.cos(ph), sp: Math.sin(ph) };
-  CAM.D = [CAM.st * CAM.cp, CAM.ct * CAM.cp, -CAM.sp];
-}
-// plan coordinates: x right, y down the page (front = larger y). Convert to camera's y (depth away from viewer).
-function pr(x, y, z) {
-  const c = CAM, dx = x - c.tx, dy = -(y - c.ty), dz = z;
-  const u = dx * c.ct - dy * c.st, d = dx * c.st + dy * c.ct, v = dz * c.cp + d * c.sp;
-  return [c.cx + c.s * u, c.cy - c.s * v];
-}
-const depth = (x, y, z) => { const c = CAM, dx = x - c.tx, dy = -(y - c.ty); return (dx * c.st + dy * c.ct) * c.cp - z * c.sp; };
-const facing = n => n[0] * CAM.D[0] + n[1] * CAM.D[1] + n[2] * CAM.D[2] < -1e-4;
-const poly = (a, o) => `<polygon points="${pts(a)}" fill="${o.fill || 'none'}" stroke="${o.stroke || C.line}" stroke-width="${o.sw == null ? 1.3 : o.sw}" stroke-linejoin="round"${o.op != null ? ` opacity="${r2(o.op)}"` : ''}/>`;
-const ln = (a, b, col, w) => `<line x1="${r1(a[0])}" y1="${r1(a[1])}" x2="${r1(b[0])}" y2="${r1(b[1])}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
-const rectZ = (x0, y0, x1, y1, z) => [pr(x0, y0, z), pr(x1, y0, z), pr(x1, y1, z), pr(x0, y1, z)];
-
-// boxes in plan coords; faces: top, ±x, ±y (plan y: front face is y1 → camera normal [0,-1,0] in camera space)
-function drawBoxes(list) {
-  const L = list.filter(b => b.op > .005 && b.z1 - b.z0 > .5);
-  L.forEach(b => b.dk = depth((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2));
-  L.sort((a, b) => b.dk - a.dk);
-  let o = '';
-  for (const b of L) {
-    const { x0, x1, y0, y1, z0, z1 } = b;
-    const F = [
-      [[0, 0, 1], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], b.top || C.top, b.topSw],
-      [[0, -1, 0], [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], b.front || C.side],
-      [[0, 1, 0], [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], b.front || C.side],
-      [[-1, 0, 0], [[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], b.side || C.side2],
-      [[1, 0, 0], [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], b.side || C.side2],
-    ];
-    let g = '';
-    for (const [n, q, fill, sw] of F) if (facing(n)) g += poly(q.map(p => pr(...p)), { fill, sw: sw || b.sw || 1.1 });
-    if (b.deco) g += b.deco(b);
-    o += `<g opacity="${r2(b.op)}">${g}</g>`;
-  }
+// ---------- 2D plan (drawn in cm inside a scaled group; strokes don't scale) ----------
+const NS = ' vector-effect="non-scaling-stroke"';
+const D = 910; // depth of the base module (interior 0..500 × 0..910)
+const R = (x0, y0, x1, y1, a = '') => `<rect x="${x0}" y="${y0}" width="${r1(x1 - x0)}" height="${r1(y1 - y0)}"${a}${NS}/>`;
+const FUR = ` fill="#fff" stroke="${C.line}" stroke-width="1.3"`, DET = ` fill="none" stroke="${C.grey}" stroke-width="1"`;
+const Lc = (x0, y0, x1, y1, col = C.grey, w = 1) => `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${col}" stroke-width="${w}"${NS}/>`;
+const Ci = (cx, cy, r, a) => `<circle cx="${cx}" cy="${cy}" r="${r}"${a}${NS}/>`;
+const El = (cx, cy, rx, ry, a) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"${a}${NS}/>`;
+// symbols
+const tub = (x0, y0, x1, y1) => R(x0, y0, x1, y1, FUR) + R(x0 + 8, y0 + 8, x1 - 8, y1 - 8, ` rx="22"${DET}`) + Ci((x0 + x1) / 2, y1 - 26, 4, DET);
+const shower = (x0, y0, x1, y1) => R(x0, y0, x1, y1, FUR) + Lc(x0, y0, x1, y1) + Lc(x1, y0, x0, y1) + Ci((x0 + x1) / 2, (y0 + y1) / 2, 5, ` fill="#fff"` + DET.slice(10));
+const wc = (cx, y0, dir = 1) => R(cx - 24, y0, cx + 24, y0 + 18 * dir, FUR).replace(/height="-/, 'height="') + El(cx, y0 + 46 * dir, 19, 25, FUR);
+const basin = (x0, y0, x1, y1) => R(x0, y0, x1, y1, FUR) + El((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 - 9, (y1 - y0) / 2 - 8, DET);
+function bed(x0, y0, x1, y1, n = 2) {
+  let o = R(x0, y0, x1, y1, FUR) + Lc(x0, y0 + 62, x1, y0 + 62, C.grey) + Lc(x0, y0 + 62, x1, y0 + 92, C.grey);
+  const pw = (x1 - x0 - 12 * (n + 1)) / n;
+  for (let i = 0; i < n; i++) o += R(x0 + 12 + i * (pw + 12), y0 + 10, x0 + 12 + i * (pw + 12) + pw, y0 + 48, ` rx="8"${DET}`);
   return o;
 }
-
-// ---------- model (cm) ----------
-const WT = 30, WH = 115; // wall thickness, cut height
-const WALL = { top: 'url(#cutH)', topSw: 2.4, front: '#ECEBE6', side: '#E2E1DC', sw: 1 };
-// a wall run with gaps (openings) along its length
-function wallRun(B, horiz, a0, a1, c0, c1, gaps, h, op) {
-  let s = a0;
-  const cuts = [...gaps].sort((p, q) => p[0] - q[0]);
-  for (const [g0, g1] of [...cuts, [a1, a1]]) {
-    if (g0 > s) B.push(horiz ? { ...WALL, x0: s, x1: g0, y0: c0, y1: c1, z0: 0, z1: h, op } : { ...WALL, x0: c0, x1: c1, y0: s, y1: g0, z0: 0, z1: h, op });
-    s = Math.max(s, g1);
+const wardrobe = (x0, y0, x1, y1) => R(x0, y0, x1, y1, FUR) + Lc(x0, y0, x1, y1) + ((x1 - x0) > (y1 - y0) ? Lc((x0 + x1) / 2, y0, (x0 + x1) / 2, y1) : Lc(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2));
+const sofa = (x0, y0, x1, y1) => R(x0, y0, x1, y1, ` rx="6"` + FUR) + R(x0 + 20, y0 + 20, x1, y1 - 20, DET) + Lc(x0 + 20, y0 + (y1 - y0) / 2, x1, y0 + (y1 - y0) / 2);
+function table(cx, cy, r) {
+  let o = '';
+  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) o += R(cx + dx * (r + 14) - 19, cy + dy * (r + 14) - 19, cx + dx * (r + 14) + 19, cy + dy * (r + 14) + 19, ` rx="6"` + FUR);
+  return o + Ci(cx, cy, r, FUR);
+}
+function kitchen(x0, y0, x1, y1) {
+  let o = R(x0, y0, x1, y1, FUR);
+  for (const [a, b] of [[22, 16], [60, 16], [22, 44], [60, 44]]) o += Ci(x0 + a, y0 + b, 11, DET);
+  return o + R(x0 + 120, y0 + 8, x0 + 180, y1 - 8, ` rx="6"${DET}`) + Ci(x0 + 150, y0 + 30, 3.5, DET);
+}
+const desk = (x0, y0, x1, y1) => R(x0, y0, x1, y1, FUR) + R((x0 + x1) / 2 - 20, y0 - 30, (x0 + x1) / 2 + 20, y0 - 2, ` rx="6"` + FUR);
+// door: hinge (hx,hy), leaf end (lx,ly), free jamb (fx,fy)
+const door = (hx, hy, lx, ly, fx, fy) => { const r = Math.hypot(lx - hx, ly - hy), sw = ((lx - hx) * (fy - hy) - (ly - hy) * (fx - hx)) > 0 ? 0 : 1;
+  return `<line x1="${hx}" y1="${hy}" x2="${lx}" y2="${ly}" stroke="${C.line}" stroke-width="2"${NS}/><path d="M${lx},${ly} A${r},${r} 0 0 ${sw} ${fx},${fy}" fill="none" stroke="${C.grey}" stroke-width="1" stroke-dasharray="4 3"${NS}/>`; };
+const win = (x0, y0, x1, y1) => R(x0, y0, x1, y1, ` fill="#fff" stroke="${C.line}" stroke-width="1"`) + ((x1 - x0) > (y1 - y0) ? Lc(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2, C.line) : Lc((x0 + x1) / 2, y0, (x0 + x1) / 2, y1, C.line));
+// a wall run with openings → list of rects
+function run(horiz, a0, a1, c0, c1, gaps = []) {
+  const out = []; let s = a0;
+  for (const [g0, g1] of [...gaps].sort((p, q) => p[0] - q[0]).concat([[a1, a1]])) { if (g0 > s) out.push(horiz ? [s, c0, g0, c1] : [c0, s, c1, g0]); s = Math.max(s, g1); }
+  return out;
+}
+const MOD = {
+  A: {
+    walls: [...run(true, -30, 530, -30, 0, [[170, 240], [330, 400]]), ...run(true, -30, 530, D, D + 30, [[170, 250], [320, 390]]),
+      ...run(false, -30, D + 30, -30, 0, [[440, 520], [640, 700], [760, 820]]), ...run(false, -30, D + 30, 500, 530, [[560, 640], [700, 780]]),
+      ...run(true, 0, 500, 400, 410, [[40, 120], [300, 380]]), ...run(false, 0, 400, 205, 215)],
+    floor: [[0, 0, 500, D]],
+    open: () => win(170, -30, 240, 0) + win(330, -30, 400, 0) + win(320, D, 390, D + 30) + win(-30, 640, 0, 700) + win(-30, 760, 0, 820) + win(500, 560, 530, 640) + win(500, 700, 530, 780)
+      + door(170, D, 170, D - 80, 250, D) + door(0, 440, 80, 440, 0, 520) + door(120, 400, 120, 320, 40, 400) + door(380, 400, 380, 320, 300, 400),
+    furn: [tub(12, 18, 82, 200), wc(158, 0), basin(150, 225, 205, 300), bed(300, 20, 470, 230), R(240, 20, 285, 65, FUR), wardrobe(400, 335, 495, 395),
+      sofa(10, 540, 100, 760), table(380, 670, 45), kitchen(260, D - 62, 470, D)],
+  },
+  B: {
+    walls: [...run(true, -310, -30, -30, 0, [[-210, -130]]), ...run(false, -30, 580, -310, -280, [[170, 250]]), ...run(true, -310, 0, 550, 580)],
+    floor: [[-280, 0, -30, 550]],
+    open: () => win(-210, -30, -130, 0) + win(-310, 170, -280, 250),
+    furn: [bed(-260, 20, -165, 225, 1), R(-155, 20, -115, 60, FUR), wardrobe(-95, 20, -35, 230), desk(-270, 475, -150, 545)],
+  },
+  C: {
+    walls: [...run(true, -480, -30, -30, 0, [[-410, -330], [-150, -90]]), ...run(false, -30, 580, -480, -450, [[170, 260]]), ...run(true, -480, 0, 550, 580),
+      ...run(false, 0, 550, -200, -190, [[380, 460]]), ...run(true, -190, -30, 300, 310, [[-170, -100]])],
+    floor: [[-450, 0, -30, 550]],
+    open: () => win(-410, -30, -330, 0) + win(-150, -30, -90, 0) + win(-480, 170, -450, 260) + door(-200, 380, -280, 380, -200, 460) + door(-100, 300, -100, 230, -170, 300),
+    furn: [bed(-430, 20, -270, 230), R(-262, 20, -215, 65, FUR), wardrobe(-440, 485, -290, 545), shower(-185, 5, -95, 95), wc(-57, 0), basin(-185, 175, -135, 245)],
+  },
+};
+function floorSvg(m) {
+  let o = '';
+  for (const [x0, y0, x1, y1] of m.floor) {
+    o += R(x0, y0, x1, y1, ` fill="#FCFCFA" stroke="none"`);
+    for (let x = x0 + 30; x < x1; x += 30) o += Lc(x, y0, x, y1, '#E9E8E4', .8);
+    for (let y = y0 + 30; y < y1; y += 30) o += Lc(x0, y, x1, y, '#E9E8E4', .8);
   }
-}
-// window sill in a gap: low box + glass line
-const sill = (B, x0, x1, y0, y1, op) => B.push({ x0, x1, y0, y1, z0: 0, z1: 40, top: C.top, op, sw: 1 });
-const furn = (B, x0, x1, y0, y1, z1, op, deco) => B.push({ x0, x1, y0, y1, z0: 0, z1, op, deco });
-const D = 910; // depth of the base module
-
-function base(B, h) {
-  // outer walls of module A (interior 0..500 × 0..910)
-  wallRun(B, true, -WT, 500 + WT, -WT, 0, [[170, 240], [330, 400]], h, 1);              // back
-  wallRun(B, true, -WT, 500 + WT, D, D + WT, [[170, 250], [320, 390]], h, 1);          // front (door 170..250)
-  wallRun(B, false, -WT, D + WT, -WT, 0, [[430, 510], [620, 680], [740, 800]], h, 1);   // left (door 430..510)
-  wallRun(B, false, -WT, D + WT, 500, 500 + WT, [[560, 640], [700, 780]], h, 1);       // right
-  for (const [a, b] of [[170, 240], [330, 400]]) sill(B, a, b, -WT, 0, 1);
-  for (const [a, b] of [[560, 640], [700, 780]]) sill(B, 500, 500 + WT, a, b, 1);
-  sill(B, 320, 390, D, D + WT, 1);
-  // partitions: bath | bedroom over living
-  wallRun(B, true, 0, 500, 400, 412, [[40, 120], [300, 380]], h, 1);
-  wallRun(B, false, 0, 400, 205, 215, [], h, 1);
-  // bath
-  furn(B, 12, 82, 18, 200, 55, 1, b => poly(rectZ(b.x0 + 9, b.y0 + 9, b.x1 - 9, b.y1 - 9, 55), { sw: .9, stroke: C.grey }));
-  furn(B, 130, 185, 15, 70, 40, 1);
-  furn(B, 125, 195, 330, 392, 85, 1);
-  // bedroom
-  furn(B, 300, 470, 30, 230, 48, 1, b => poly(rectZ(b.x0 + 10, b.y0 + 8, b.x1 - 10, b.y0 + 45, 48), { sw: .9, stroke: C.grey }));
-  furn(B, 230, 280, 30, 80, 45, 1); furn(B, 450, 490, 300, 395, 110, 1);
-  // living + kitchen
-  furn(B, 18, 100, 540, 760, 42, 1);
-  furn(B, 330, 430, 620, 720, 75, 1);
-  furn(B, 260, 470, D - 62, D, 90, 1);
-}
-function moduleB(B, h, op) {
-  if (op <= 0) return;
-  wallRun(B, true, -310, -WT, -WT, 0, [[-230, -160]], h, op);
-  wallRun(B, false, -WT, 550, -310, -280, [[150, 230]], h, op);
-  wallRun(B, true, -310, 0, 520, 550, [], h, op);
-  sill(B, -230, -160, -WT, 0, op); sill(B, -310, -280, 150, 230, op);
-  furn(B, -260, -110, 40, 240, 46, op, b => poly(rectZ(b.x0 + 9, b.y0 + 8, b.x1 - 9, b.y0 + 42, 46), { sw: .9, stroke: C.grey }));
-  furn(B, -90, -20, 30, 260, 110, op);
-}
-function moduleC(B, h, op) {
-  if (op <= 0) return;
-  wallRun(B, true, -565, -WT, -WT, 0, [[-480, -410], [-200, -140]], h, op);
-  wallRun(B, false, -WT, 500, -565, -535, [[150, 240]], h, op);
-  wallRun(B, true, -565, 0, 470, 500, [[-460, -380]], h, op);
-  wallRun(B, false, 0, 470, -275, -265, [[380, 450]], h, op);
-  sill(B, -480, -410, -WT, 0, op); sill(B, -200, -140, -WT, 0, op); sill(B, -565, -535, 150, 240, op);
-  furn(B, -500, -330, 40, 240, 46, op, b => poly(rectZ(b.x0 + 9, b.y0 + 8, b.x1 - 9, b.y0 + 42, 46), { sw: .9, stroke: C.grey }));
-  furn(B, -255, -185, 18, 200, 55, op, b => poly(rectZ(b.x0 + 9, b.y0 + 9, b.x1 - 9, b.y1 - 9, 55), { sw: .9, stroke: C.grey }));
-  furn(B, -150, -95, 15, 70, 40, op); furn(B, -150, -80, 240, 300, 85, op);
-  furn(B, -120, -20, 330, 460, 46, op);
+  return o;
 }
 
 // ---------- camera ----------
 function camAt(t) {
   const k1 = K1(t), k2 = K2(t);
-  const tx = lerp(lerp(250, 110, k1), -20, k2);
-  return { th: 22 + Math.sin(t * .5) * 2.5, ph: 58, s: .68, tx, ty: 455, cx: 520, cy: 1010 };
+  return { s: .82, tx: lerp(lerp(250, 110, k1), 25, k2), ty: 455, cx: 540, cy: 1010 };
 }
 
 // ---------- people pictograms: outline silhouettes (capsules unioned by a two-pass stroke) ----------
@@ -237,28 +209,24 @@ function endFade(t) { return ''; }
 
 // ---------- frame ----------
 function renderAt(t) {
-  setCam(camAt(t));
-  const k1 = K1(t), k2 = K2(t);
-  const rise = ease(P(t, .1, .7));
-  const hB = WH * ease(P(t, TL.ab + .05, .6)) * (1 - ease(P(t, TL.ac, .45)));
-  const opB = clamp(P(t, TL.ab, .3)) * (1 - P(t, TL.ac + .1, .35));
-  const hC = WH * ease(P(t, TL.ac + .2, .6)), opC = P(t, TL.ac + .15, .3);
-  const B = [];
-  base(B, WH * rise); B.forEach(b => { if (b.z1 > 40 || b.top === WALL.top) b.z1 = b.top === WALL.top ? WH * rise : b.z1; b.op *= clamp(rise * 1.5); });
-  moduleB(B, hB, opB); moduleC(B, hC, opC);
-  // ground: floor plate, garden (dotted) to the left
-  const gx0 = lerp(lerp(-300, -310, k1), -565, k2), gy0 = lerp(lerp(-WT, 550, k1), 500, k2);
-  let draw = `<g opacity="${r2(clamp(rise * 2))}">`;
-  draw += poly(rectZ(-WT, -WT, 500 + WT, D + WT, 0), { fill: C.floor, stroke: C.grid, sw: 1 });
-  for (let x = 0; x <= 500; x += 30) draw += ln(pr(x, 0, 0), pr(x, D, 0), C.grid, .8);
-  for (let y = 0; y <= D; y += 30) draw += ln(pr(0, y, 0), pr(500, y, 0), C.grid, .8);
-  draw += poly(rectZ(gx0, gy0, -WT, D + WT, 0), { fill: 'url(#dots)', stroke: '#C4C3BE', sw: 1 });
-  // floors of the added modules
-  if (opB > 0) draw += poly(rectZ(-310, -WT, -WT, 550, 0), { fill: C.floor, stroke: C.grid, sw: 1, op: opB });
-  if (opC > 0) draw += poly(rectZ(-565, -WT, -WT, 500, 0), { fill: C.floor, stroke: C.grid, sw: 1, op: opC });
-  draw += '</g>';
-  draw += `<g filter="url(#sh)">${drawBoxes(B)}</g>`;
-  svg.innerHTML = DEFS + BG + `<g clip-path="url(#draw)">${draw}</g>` + chrome() + headline(t) + people(t) + chips(t) + endFade(t);
+  const c = camAt(t), k1 = K1(t), k2 = K2(t);
+  const inA = ease(P(t, .08, .55));
+  const gB = { op: P(t, TL.ab, .35) * (1 - P(t, TL.ac, .3)), dx: -90 * (1 - eOut(P(t, TL.ab, .7))) - 90 * ease(P(t, TL.ac, .45)) };
+  const gC = { op: P(t, TL.ac + .2, .35), dx: -90 * (1 - eOut(P(t, TL.ac + .2, .7))) };
+  const fA = i => eOut(P(t, .35 + i * .05, .35));
+  const groups = [[MOD.A, { op: inA, dx: 0 }, fA], [MOD.B, gB, i => eOut(P(t, TL.ab + .35 + i * .06, .35)) * gB.op], [MOD.C, gC, i => eOut(P(t, TL.ac + .55 + i * .06, .35)) * gC.op]];
+  const G = (g, inner) => g.op > .003 ? `<g opacity="${r2(g.op)}" transform="translate(${r1(g.dx)},0)">${inner}</g>` : '';
+  // garden (dotted) to the left of the base
+  const gx0 = lerp(lerp(-300, -310, k1), -480, k2), gy0 = lerp(lerp(-30, 580, k1), 580, k2);
+  let plan = `<g opacity="${r2(inA)}">` + R(gx0, gy0, -30, D + 30, ` fill="url(#dots)" stroke="#C4C3BE" stroke-width="1"`) + '</g>';
+  plan += groups.map(([m, g]) => G(g, floorSvg(m))).join('');
+  plan += groups.map(([m, g, f]) => G({ op: g.op, dx: g.dx }, m.furn.map((s, i) => `<g opacity="${r2(f(i) / Math.max(g.op, .001))}">${s}</g>`).join(''))).join('');
+  // walls: outline pass for all, then hatch-fill pass (union, no seams)
+  plan += `<g filter="url(#shw)">` + groups.map(([m, g]) => G(g, m.walls.map(w => R(...w, ` fill="${C.ink}" stroke="${C.ink}" stroke-width="2.6"`)).join(''))).join('') + '</g>';
+  plan += groups.map(([m, g]) => G(g, m.walls.map(w => R(...w, ` fill="url(#cutH)" stroke="none"`)).join(''))).join('');
+  plan += groups.map(([m, g]) => G(g, m.open())).join('');
+  const T = `translate(${r1(c.cx - c.s * c.tx)},${r1(c.cy - c.s * c.ty)}) scale(${c.s})`;
+  svg.innerHTML = DEFS + BG + `<g clip-path="url(#draw)"><g transform="${T}">${plan}</g></g>` + chrome() + headline(t) + people(t) + chips(t);
 }
 window.renderAt = renderAt; window.DURATION = DURATION; window.SFX = SFX;
 renderAt(0);
