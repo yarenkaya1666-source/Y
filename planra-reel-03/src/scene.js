@@ -40,7 +40,7 @@ const DEFS = `<defs>
 <filter id="shs" x="-30%" y="-60%" width="160%" height="220%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#000" flood-opacity=".13"/></filter>
 <pattern id="cutH" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${C.cut}"/><line x1="0" y1="0" x2="0" y2="7" stroke="#B9B8B3" stroke-width="1"/></pattern>
 <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#F1F0EB"/><circle cx="3" cy="4" r="1.1" fill="#A6A5A0"/><circle cx="10" cy="10" r=".9" fill="#B9B8B3"/><circle cx="11" cy="3" r=".7" fill="#C4C3BE"/></pattern>
-<clipPath id="draw"><rect x="0" y="560" width="1080" height="700"/></clipPath>
+<clipPath id="draw"><rect x="0" y="580" width="1080" height="840"/></clipPath>
 </defs>`;
 const BG = `<image href="../assets/paper.jpg" width="1080" height="1920"/>`;
 const txt = (x, y, s, o = {}) => `<text x="${r1(x)}" y="${r1(y)}" font-family="${o.f || FB}" font-size="${o.size || 36}" font-weight="${o.w || 500}" fill="${o.fill || C.ink}" text-anchor="${o.anchor || 'start'}" letter-spacing="${o.ls || 0}"${o.op != null ? ` opacity="${r2(clamp(o.op))}"` : ''}>${s}</text>`;
@@ -155,35 +155,46 @@ function moduleC(B, h, op) {
 // ---------- camera ----------
 function camAt(t) {
   const k1 = K1(t), k2 = K2(t);
-  const tx = lerp(lerp(250, 110, k1), -30, k2);
-  return { th: 22 + Math.sin(t * .5) * 2.5, ph: 56, s: .6, tx, ty: 455, cx: 540, cy: 960 };
+  const tx = lerp(lerp(250, 110, k1), -20, k2);
+  return { th: 22 + Math.sin(t * .5) * 2.5, ph: 58, s: .68, tx, ty: 455, cx: 520, cy: 1010 };
 }
 
-// ---------- people pictograms (flat) ----------
-function person(cx, by, h, p, o = {}) {
+// ---------- people pictograms: outline silhouettes (capsules unioned by a two-pass stroke) ----------
+// unit figure is 100 tall, feet at y = 0. Each part: [x0,y0,x1,y1,width] or ['c',cx,cy,r].
+const FIG = {
+  adult: [['c', 0, -98, 10], [0, -69, 0, -47, 25], [-6, -44, -6.5, -4, 10], [6, -44, 6.5, -4, 10], [-14.5, -68, -16.5, -43, 7.5], [14.5, -68, 16.5, -43, 7.5]],
+  elder: [['c', 5.5, -95, 10], [2.5, -67, 0, -46, 25], [-6, -44, -4, -4, 10], [6, -44, 7.5, -4, 10], [-13, -66, -15, -43, 7.5], [16, -65, 22, -45, 7.5]],
+  child: [['c', 0, -89.5, 13.5], [0, -58, 0, -42, 27], [-6.5, -40, -7, -4, 11], [6.5, -40, 7, -4, 11], [-15, -57, -18, -36, 8.5], [15, -57, 18, -36, 8.5]],
+};
+function figure(kind, cx, by, h, p, o = {}) {
   if (p <= 0) return '';
-  const q = back(p), w = h * .13, stoop = (o.old || 0) * h * .05;
-  const head = [cx + stoop, by - h * .9], neck = [cx + stoop * .8, by - h * .74], hip = [cx, by - h * .43];
-  let g = `<g opacity="${r2(clamp(p * 3))}" transform="translate(${r1(cx)},${r1(by)}) scale(${r2(q)}) translate(${r1(-cx)},${r1(-by)})">`;
-  const L = (a, b, col, ww = w) => `<line x1="${r1(a[0])}" y1="${r1(a[1])}" x2="${r1(b[0])}" y2="${r1(b[1])}" stroke="${col}" stroke-width="${r1(ww)}" stroke-linecap="round"/>`;
-  g += L(hip, [cx - h * .07, by - w / 2], C.figB) + L(hip, [cx + h * .07, by - w / 2], C.fig);           // legs
-  g += L(neck, hip, C.fig, w * 1.45);                                                                    // torso
-  const hand = [cx + h * .17 + stoop, by - h * .42];
-  g += L([neck[0] - 2, neck[1] + w * .4], [cx - h * .15, by - h * .43], C.figB, w * .8) + L([neck[0] + 2, neck[1] + w * .4], hand, C.fig, w * .8);
-  if (o.old > 0) g += `<g opacity="${r2(o.old)}">${L(hand, [hand[0] + h * .05, by], C.grey, w * .32)}</g>`;   // cane
-  g += `<circle cx="${r1(head[0])}" cy="${r1(head[1])}" r="${r1(h * .1)}" fill="${C.fig}"/>`;
-  return g + '</g>';
+  const s = h / 100, q = back(p), parts = FIG[kind], t = 2.4 / s; // outline thickness in unit space
+  const col = o.col || C.mute, fill = '#FFFFFF';
+  const seg = (a, w, c) => `<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="${c}" stroke-width="${r2(w)}" stroke-linecap="round"/>`;
+  let outer = '', inner = '';
+  for (const a of parts) {
+    if (a[0] === 'c') { outer += `<circle cx="${a[1]}" cy="${a[2]}" r="${r2(a[3] + t)}" fill="${col}"/>`; inner += `<circle cx="${a[1]}" cy="${a[2]}" r="${a[3]}" fill="${fill}"/>`; continue; }
+    outer += seg(a, a[4] + 2 * t, col); inner += seg(a, a[4], fill);
+  }
+  let cane = '';
+  if (o.cane > 0) cane = `<g opacity="${r2(o.cane)}">${seg([22, -45, 26, 0], 2.6 / s, col)}${seg([22, -45, 17, -47], 2.6 / s, col)}</g>`;
+  return `<g opacity="${r2(clamp(p * 3))}" transform="translate(${r1(cx)},${r1(by)}) scale(${r2(s * q)})">${outer}${inner}${cane}</g>`;
 }
+// family next to the headline, right-aligned
 function people(t) {
-  const k1 = K1(t), k2 = K2(t), by = 1400;
-  const pa = eOut(P(t, .6, .5)), pb = eOut(P(t, .72, .5));
-  const old = 1 - k1;
-  const kid1 = P(t, TL.ab + .55, .55), kid2 = P(t, TL.ac + .55, .55);
-  // row layout: adults 150, kids 100, recentred as the family grows
-  const slots = [{ h: 150, gap: 0 }, { h: 150, gap: 78 }, { h: 100, gap: 78 * kid1 }, { h: 100, gap: 62 * kid2 }];
-  let total = 0; slots.forEach(s => total += s.gap); let x = 540 - total / 2;
-  const xs = slots.map(s => (x += s.gap));
-  return person(xs[0], by, 150, pa, { old }) + person(xs[1], by, 150, pb, { old }) + person(xs[2], by, 100, kid1) + person(xs[3], by, 100, kid2);
+  const k1 = K1(t), by = 506;
+  const pa = eOut(P(t, .55, .5)), pb = eOut(P(t, .68, .5));
+  const kid1 = P(t, TL.ab + .5, .55), kid2 = P(t, TL.ac + .5, .55);
+  const hiCol = (ta) => { const k = P(t, ta + .9, .6); return k < 1 ? C.acc : C.mute; };
+  const slots = [{ w: 62, p: 1 }, { w: 62, p: 1 }, { w: 50, p: kid1 }, { w: 50, p: kid2 }];
+  let total = 0; slots.forEach(s => total += s.w * ease(clamp(s.p * 1.4)));
+  let x = 990 - total;
+  const xs = slots.map(s => { const c = x + s.w / 2; x += s.w * ease(clamp(s.p * 1.4)); return c; });
+  const adult = k1 < .5 ? 'elder' : 'adult', swap = Math.abs(k1 - .5) * 2;
+  let o = '';
+  o += `<g opacity="${r2(k1 > 0 && k1 < 1 ? swap : 1)}">` + figure(adult, xs[0], by, 138, pa, { cane: 1 - k1 }) + figure(adult, xs[1], by, 132, pb, { cane: 1 - k1 }) + '</g>';
+  o += figure('child', xs[2], by, 88, kid1, { col: hiCol(TL.ab + .5) }) + figure('child', xs[3], by, 82, kid2, { col: hiCol(TL.ac + .5) });
+  return o;
 }
 
 // ---------- chrome ----------
