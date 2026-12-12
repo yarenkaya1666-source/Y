@@ -39,7 +39,7 @@ const DEFS = `<defs>
 <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="12" dy="16" stdDeviation="12" flood-color="#000" flood-opacity=".12"/></filter>
 <filter id="shs" x="-30%" y="-60%" width="160%" height="220%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#000" flood-opacity=".13"/></filter>
 <pattern id="cutH" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${C.cut}"/><line x1="0" y1="0" x2="0" y2="7" stroke="#B9B8B3" stroke-width="1"/></pattern>
-<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#F1F0EB"/><circle cx="3" cy="4" r="1.1" fill="#A6A5A0"/><circle cx="10" cy="10" r=".9" fill="#B9B8B3"/><circle cx="11" cy="3" r=".7" fill="#C4C3BE"/></pattern>
+<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#F1F0EB"/><circle cx="3" cy="4" r="1.2" fill="#A6A5A0"/><circle cx="10" cy="10" r=".9" fill="#B9B8B3"/><circle cx="11" cy="3" r=".7" fill="#C4C3BE"/></pattern>
 <filter id="shw" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="5" dy="7" stdDeviation="5" flood-color="#000" flood-opacity=".12"/></filter>
 <clipPath id="draw"><rect x="0" y="575" width="1080" height="880"/></clipPath>
 </defs>`;
@@ -48,82 +48,62 @@ const txt = (x, y, s, o = {}) => `<text x="${r1(x)}" y="${r1(y)}" font-family="$
 const mctx = document.createElement('canvas').getContext('2d');
 const measure = (s, font, ls = 0) => { mctx.font = font; return mctx.measureText(s).width + ls * s.length; };
 
-// ---------- 2D plan (drawn in cm inside a scaled group; strokes don't scale) ----------
-const NS = ' vector-effect="non-scaling-stroke"';
-const D = 910; // depth of the base module (interior 0..500 × 0..910)
-const R = (x0, y0, x1, y1, a = '') => `<rect x="${x0}" y="${y0}" width="${r1(x1 - x0)}" height="${r1(y1 - y0)}"${a}${NS}/>`;
-const FUR = ` fill="#fff" stroke="${C.line}" stroke-width="1.3"`, DET = ` fill="none" stroke="${C.grey}" stroke-width="1"`;
-const Lc = (x0, y0, x1, y1, col = C.grey, w = 1) => `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${col}" stroke-width="${w}"${NS}/>`;
-const Ci = (cx, cy, r, a) => `<circle cx="${cx}" cy="${cy}" r="${r}"${a}${NS}/>`;
-const El = (cx, cy, rx, ry, a) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"${a}${NS}/>`;
-// symbols
-const tub = (x0, y0, x1, y1) => R(x0, y0, x1, y1, FUR) + R(x0 + 8, y0 + 8, x1 - 8, y1 - 8, ` rx="22"${DET}`) + Ci((x0 + x1) / 2, y1 - 26, 4, DET);
-const shower = (x0, y0, x1, y1) => R(x0, y0, x1, y1, FUR) + Lc(x0, y0, x1, y1) + Lc(x1, y0, x0, y1) + Ci((x0 + x1) / 2, (y0 + y1) / 2, 5, ` fill="#fff"` + DET.slice(10));
-const wc = (cx, y0, dir = 1) => R(cx - 24, y0, cx + 24, y0 + 18 * dir, FUR).replace(/height="-/, 'height="') + El(cx, y0 + 46 * dir, 19, 25, FUR);
-const basin = (x0, y0, x1, y1) => R(x0, y0, x1, y1, FUR) + El((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 - 9, (y1 - y0) / 2 - 8, DET);
-function bed(x0, y0, x1, y1, n = 2) {
-  let o = R(x0, y0, x1, y1, FUR) + Lc(x0, y0 + 62, x1, y0 + 62, C.grey) + Lc(x0, y0 + 62, x1, y0 + 92, C.grey);
-  const pw = (x1 - x0 - 12 * (n + 1)) / n;
-  for (let i = 0; i < n; i++) o += R(x0 + 12 + i * (pw + 12), y0 + 10, x0 + 12 + i * (pw + 12) + pw, y0 + 48, ` rx="8"${DET}`);
-  return o;
-}
-const wardrobe = (x0, y0, x1, y1) => R(x0, y0, x1, y1, FUR) + Lc(x0, y0, x1, y1) + ((x1 - x0) > (y1 - y0) ? Lc((x0 + x1) / 2, y0, (x0 + x1) / 2, y1) : Lc(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2));
-const sofa = (x0, y0, x1, y1) => R(x0, y0, x1, y1, ` rx="6"` + FUR) + R(x0 + 20, y0 + 20, x1, y1 - 20, DET) + Lc(x0 + 20, y0 + (y1 - y0) / 2, x1, y0 + (y1 - y0) / 2);
-function table(cx, cy, r) {
-  let o = '';
-  for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) o += R(cx + dx * (r + 14) - 19, cy + dy * (r + 14) - 19, cx + dx * (r + 14) + 19, cy + dy * (r + 14) + 19, ` rx="6"` + FUR);
-  return o + Ci(cx, cy, r, FUR);
-}
-function kitchen(x0, y0, x1, y1) {
-  let o = R(x0, y0, x1, y1, FUR);
-  for (const [a, b] of [[22, 16], [60, 16], [22, 44], [60, 44]]) o += Ci(x0 + a, y0 + b, 11, DET);
-  return o + R(x0 + 120, y0 + 8, x0 + 180, y1 - 8, ` rx="6"${DET}`) + Ci(x0 + 150, y0 + 30, 3.5, DET);
-}
-const desk = (x0, y0, x1, y1) => R(x0, y0, x1, y1, FUR) + R((x0 + x1) / 2 - 20, y0 - 30, (x0 + x1) / 2 + 20, y0 - 2, ` rx="6"` + FUR);
-// door: hinge (hx,hy), leaf end (lx,ly), free jamb (fx,fy)
-const door = (hx, hy, lx, ly, fx, fy) => { const r = Math.hypot(lx - hx, ly - hy), sw = ((lx - hx) * (fy - hy) - (ly - hy) * (fx - hx)) > 0 ? 0 : 1;
-  return `<line x1="${hx}" y1="${hy}" x2="${lx}" y2="${ly}" stroke="${C.line}" stroke-width="2"${NS}/><path d="M${lx},${ly} A${r},${r} 0 0 ${sw} ${fx},${fy}" fill="none" stroke="${C.grey}" stroke-width="1" stroke-dasharray="4 3"${NS}/>`; };
-const win = (x0, y0, x1, y1) => R(x0, y0, x1, y1, ` fill="#fff" stroke="${C.line}" stroke-width="1"`) + ((x1 - x0) > (y1 - y0) ? Lc(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2, C.line) : Lc((x0 + x1) / 2, y0, (x0 + x1) / 2, y1, C.line));
-// a wall run with openings → list of rects
-function run(horiz, a0, a1, c0, c1, gaps = []) {
-  const out = []; let s = a0;
-  for (const [g0, g1] of [...gaps].sort((p, q) => p[0] - q[0]).concat([[a1, a1]])) { if (g0 > s) out.push(horiz ? [s, c0, g0, c1] : [c0, s, c1, g0]); s = Math.max(s, g1); }
-  return out;
-}
-const MOD = {
-  A: {
-    walls: [...run(true, -30, 530, -30, 0, [[170, 240], [330, 400]]), ...run(true, -30, 530, D, D + 30, [[170, 250], [320, 390]]),
-      ...run(false, -30, D + 30, -30, 0, [[440, 520], [640, 700], [760, 820]]), ...run(false, -30, D + 30, 500, 530, [[560, 640], [700, 780]]),
-      ...run(true, 0, 500, 400, 410, [[40, 120], [300, 380]]), ...run(false, 0, 400, 205, 215)],
-    floor: [[0, 0, 500, D]],
-    open: () => win(170, -30, 240, 0) + win(330, -30, 400, 0) + win(320, D, 390, D + 30) + win(-30, 640, 0, 700) + win(-30, 760, 0, 820) + win(500, 560, 530, 640) + win(500, 700, 530, 780)
-      + door(170, D, 170, D - 80, 250, D) + door(0, 440, 80, 440, 0, 520) + door(120, 400, 120, 320, 40, 400) + door(380, 400, 380, 320, 300, 400),
-    furn: [tub(12, 18, 82, 200), wc(158, 0), basin(150, 225, 205, 300), bed(300, 20, 470, 230), R(240, 20, 285, 65, FUR), wardrobe(400, 335, 495, 395),
-      sofa(10, 540, 100, 760), table(380, 670, 45), kitchen(260, D - 62, 470, D)],
+// ---------- plans traced from the owner's "Tipologie" board (units = board px × 3) ----------
+const WALLF = '#DCDAD0', WALLS = '#4A4943', THIN = '#A9A8A2';
+const Rr = (x0, y0, x1, y1, a) => `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"${a}/>`;
+const Ln = (x0, y0, x1, y1, w = 1.1, col = THIN) => `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${col}" stroke-width="${w}"/>`;
+const Bx = (x0, y0, x1, y1, extra = '') => Rr(x0, y0, x1, y1, ` fill="none" stroke="${THIN}" stroke-width="1.1"${extra}`);
+const Ov = (cx, cy, rx, ry) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${THIN}" stroke-width="1.1"/>`;
+const arc = (hx, hy, lx, ly, fx, fy) => { const r = Math.hypot(lx - hx, ly - hy), sw = ((lx - hx) * (fy - hy) - (ly - hy) * (fx - hx)) > 0 ? 1 : 0;
+  return Ln(hx, hy, lx, ly, 1.6, '#8D8C88') + `<path d="M${lx},${ly} A${r},${r} 0 0 ${sw} ${fx},${fy}" fill="none" stroke="${THIN}" stroke-width="1.1"/>`; };
+// glazing in an opening: frame + two panes lines
+const glz = (x0, y0, x1, y1) => { const h = (x1 - x0) > (y1 - y0);
+  return Rr(x0, y0, x1, y1, ` fill="#FBFAF6" stroke="${THIN}" stroke-width="1"`) + (h ? Ln(x0, (y0 + y1) / 2 - 4, x1, (y0 + y1) / 2 - 4) + Ln(x0, (y0 + y1) / 2 + 4, x1, (y0 + y1) / 2 + 4) : Ln((x0 + x1) / 2 - 4, y0, (x0 + x1) / 2 - 4, y1) + Ln((x0 + x1) / 2 + 4, y0, (x0 + x1) / 2 + 4, y1)); };
+const singleBed = (x0, y0, x1, y1) => Bx(x0, y0, x1, y1) + Bx(x0 + 4, y0 + 6, x0 + 32, y1 - 6, ' rx="4"') + Ln(x0 + 70, y0, x0 + 95, y1);
+const slider = (x0, y0, x1, y1) => Bx(x0, y0, x1, y1) + Ln(x0, y1, x1, y0 + (y1 - y0) * .35) + Ln(x0, y0 + (y1 - y0) * .65, x1, y0);
+const BASE_GLZ = [[370, 37, 432, 75], [442, 37, 505, 75], [515, 37, 578, 75], [442, 790, 505, 830], [515, 790, 578, 830], [258, 510, 298, 572], [258, 583, 298, 646], [258, 657, 298, 718]];
+const G3 = {
+  common: {
+    walls: [[258, 718, 298, 830], [258, 790, 370, 830], [432, 37, 442, 75], [505, 37, 515, 75], [578, 37, 690, 75], [650, 37, 690, 830], [432, 790, 442, 830], [505, 790, 515, 830], [578, 790, 690, 830], [258, 572, 298, 583], [258, 646, 298, 657]],
+    glz: BASE_GLZ,
+    lines: () =>
+      // bath: tub, radiator, bidet + wc, basin, shower, partitions, door
+      Bx(305, 78, 425, 125) + Bx(312, 85, 418, 118, ' rx="14"') + Bx(302, 140, 318, 280)
+      + Ov(408, 172, 14, 11) + Bx(424, 160, 434, 185) + Ov(408, 212, 14, 11) + Bx(424, 200, 434, 225)
+      + Bx(400, 240, 434, 300) + Ov(417, 270, 10, 18) + Bx(390, 310, 436, 356) + Ln(390, 310, 436, 356) + Ln(436, 310, 390, 356)
+      + Ln(435, 75, 435, 362) + Ln(442, 75, 442, 362) + Ln(365, 355, 442, 355) + Ln(365, 362, 442, 362) + arc(300, 360, 300, 300, 360, 360)
+      // bedroom: bed with pillows and folded quilt, nightstands, sliding wardrobe, door, glass partition
+      + Bx(500, 155, 645, 298) + Bx(607, 165, 640, 222, ' rx="4"') + Bx(607, 230, 640, 288, ' rx="4"') + `<polyline points="555,155 600,200 600,155" fill="none" stroke="${THIN}" stroke-width="1.1"/>`
+      + Bx(612, 105, 645, 145) + Bx(612, 305, 645, 345) + slider(515, 398, 645, 465)
+      + Rr(435, 430, 495, 437, ` fill="${WALLF}" stroke="${WALLS}" stroke-width="1"`) + `<path d="M435,370 A60,60 0 0 1 495,430" fill="none" stroke="${THIN}" stroke-width="1.1"/>`
+      + Ln(360, 430, 435, 430) + Ln(360, 437, 435, 437) + Ln(495, 430, 650, 430) + Ln(495, 437, 650, 437)
+      // living: sofa, coffee table, dining set
+      + Bx(372, 488, 434, 652) + Ln(386, 488, 386, 652) + Ln(386, 530, 434, 530) + Ln(386, 570, 434, 570) + Ln(386, 612, 434, 612)
+      + `<circle cx="507" cy="545" r="22" fill="none" stroke="${THIN}" stroke-width="1.1"/>`
+      + Bx(565, 625, 612, 685) + Bx(575, 610, 602, 625) + Bx(575, 685, 602, 700) + Bx(548, 640, 565, 670) + Bx(612, 640, 629, 670)
+      // kitchen run, entrance door, step
+      + Bx(440, 745, 645, 790) + [485, 530, 575, 600].map(x => Ln(x, 745, x, 790)).join('') + Ln(440, 705, 440, 745)
+      + arc(372, 790, 372, 735, 427, 790) + Bx(345, 845, 455, 870),
   },
+  A: { walls: [[258, 37, 370, 75], [258, 37, 298, 510]], glz: [], lines: () => '' },
+  BC: { walls: [[191, 37, 370, 75], [258, 37, 298, 362], [191, 430, 298, 465], [258, 430, 298, 510]], glz: [], lines: () => '' },
   B: {
-    walls: [...run(true, -310, -30, -30, 0, [[-210, -130]]), ...run(false, -30, 580, -310, -280, [[170, 250]]), ...run(true, -310, 0, 550, 580)],
-    floor: [[-280, 0, -30, 550]],
-    open: () => win(-210, -30, -130, 0) + win(-310, 170, -280, 250),
-    furn: [bed(-260, 20, -165, 225, 1), R(-155, 20, -115, 60, FUR), wardrobe(-95, 20, -35, 230), desk(-270, 475, -150, 545)],
+    walls: [[18, 37, 56, 465], [118, 37, 128, 75], [18, 430, 191, 465]],
+    glz: [[56, 37, 118, 75], [128, 37, 191, 75]],
+    lines: () => singleBed(61, 135, 201, 210) + Bx(61, 210, 96, 250) + Bx(58, 260, 91, 390) + slider(61, 395, 191, 420) + arc(258, 420, 208, 420, 258, 370),
   },
   C: {
-    walls: [...run(true, -480, -30, -30, 0, [[-410, -330], [-150, -90]]), ...run(false, -30, 580, -480, -450, [[170, 260]]), ...run(true, -480, 0, 550, 580),
-      ...run(false, 0, 550, -200, -190, [[380, 460]]), ...run(true, -190, -30, 300, 310, [[-170, -100]])],
-    floor: [[-450, 0, -30, 550]],
-    open: () => win(-410, -30, -330, 0) + win(-150, -30, -90, 0) + win(-480, 170, -450, 260) + door(-200, 380, -280, 380, -200, 460) + door(-100, 300, -100, 230, -170, 300),
-    furn: [bed(-430, 20, -270, 230), R(-262, 20, -215, 65, FUR), wardrobe(-440, 485, -290, 545), shower(-185, 5, -95, 95), wc(-57, 0), basin(-185, 175, -135, 245)],
+    walls: [[-199, 37, -161, 465], [-97, 37, -87, 75], [-24, 37, 58, 75], [119, 37, 129, 75], [-97, 430, -87, 465], [-24, 430, 58, 465], [119, 430, 129, 465]],
+    glz: [[-161, 37, -97, 75], [-87, 37, -24, 75], [58, 37, 119, 75], [129, 37, 191, 75], [-161, 430, -97, 465], [-87, 430, -24, 465], [58, 430, 119, 465], [129, 430, 191, 465]],
+    lines: () => singleBed(-152, 135, -9, 210) + Bx(-152, 210, -116, 250) + slider(-154, 325, -19, 360)
+      + singleBed(61, 135, 201, 210) + Bx(61, 210, 96, 250) + slider(56, 325, 196, 360)
+      + Ln(41, 75, 41, 360) + Ln(51, 75, 51, 360)
+      + Ln(-161, 355, -19, 355) + Ln(-161, 362, -19, 362) + Ln(51, 355, 196, 355) + Ln(51, 362, 196, 362)
+      + arc(41, 358, 41, 300, -19, 358) + arc(256, 358, 256, 300, 196, 358),
   },
 };
-function floorSvg(m) {
-  let o = '';
-  for (const [x0, y0, x1, y1] of m.floor) {
-    o += R(x0, y0, x1, y1, ` fill="#FCFCFA" stroke="none"`);
-    for (let x = x0 + 30; x < x1; x += 30) o += Lc(x, y0, x, y1, '#E9E8E4', .8);
-    for (let y = y0 + 30; y < y1; y += 30) o += Lc(x0, y, x1, y, '#E9E8E4', .8);
-  }
-  return o;
-}
+const wallsOut = ws => ws.map(w => Rr(...w, ` fill="${WALLS}" stroke="${WALLS}" stroke-width="3.2"`)).join('');
+const wallsIn = ws => ws.map(w => Rr(...w, ` fill="${WALLF}"`)).join('');
 
 // ---------- camera ----------
 function camAt(t) {
@@ -209,24 +189,22 @@ function endFade(t) { return ''; }
 
 // ---------- frame ----------
 function renderAt(t) {
-  const c = camAt(t), k1 = K1(t), k2 = K2(t);
+  const k1 = K1(t), k2 = K2(t);
   const inA = ease(P(t, .08, .55));
-  const gB = { op: P(t, TL.ab, .35) * (1 - P(t, TL.ac, .3)), dx: -90 * (1 - eOut(P(t, TL.ab, .7))) - 90 * ease(P(t, TL.ac, .45)) };
-  const gC = { op: P(t, TL.ac + .2, .35), dx: -90 * (1 - eOut(P(t, TL.ac + .2, .7))) };
-  const fA = i => eOut(P(t, .35 + i * .05, .35));
-  const groups = [[MOD.A, { op: inA, dx: 0 }, fA], [MOD.B, gB, i => eOut(P(t, TL.ab + .35 + i * .06, .35)) * gB.op], [MOD.C, gC, i => eOut(P(t, TL.ac + .55 + i * .06, .35)) * gC.op]];
-  const G = (g, inner) => g.op > .003 ? `<g opacity="${r2(g.op)}" transform="translate(${r1(g.dx)},0)">${inner}</g>` : '';
-  // garden (dotted) to the left of the base
-  const gx0 = lerp(lerp(-300, -310, k1), -480, k2), gy0 = lerp(lerp(-30, 580, k1), 580, k2);
-  let plan = `<g opacity="${r2(inA)}">` + R(gx0, gy0, -30, D + 30, ` fill="url(#dots)" stroke="#C4C3BE" stroke-width="1"`) + '</g>';
-  plan += groups.map(([m, g]) => G(g, floorSvg(m))).join('');
-  plan += groups.map(([m, g, f]) => G({ op: g.op, dx: g.dx }, m.furn.map((s, i) => `<g opacity="${r2(f(i) / Math.max(g.op, .001))}">${s}</g>`).join(''))).join('');
-  // walls: outline pass for all, then hatch-fill pass (union, no seams)
-  plan += `<g filter="url(#shw)">` + groups.map(([m, g]) => G(g, m.walls.map(w => R(...w, ` fill="${C.ink}" stroke="${C.ink}" stroke-width="2.6"`)).join(''))).join('') + '</g>';
-  plan += groups.map(([m, g]) => G(g, m.walls.map(w => R(...w, ` fill="url(#cutH)" stroke="none"`)).join(''))).join('');
-  plan += groups.map(([m, g]) => G(g, m.open())).join('');
-  const T = `translate(${r1(c.cx - c.s * c.tx)},${r1(c.cy - c.s * c.ty)}) scale(${c.s})`;
-  svg.innerHTML = DEFS + BG + `<g clip-path="url(#draw)"><g transform="${T}">${plan}</g></g>` + chrome() + headline(t) + people(t) + chips(t);
+  const opA = inA * (1 - P(t, TL.ab, .35));
+  const opBC = P(t, TL.ab + .1, .35);
+  const opB = P(t, TL.ab + .1, .35) * (1 - P(t, TL.ac, .3)), dxB = -60 * (1 - eOut(P(t, TL.ab + .1, .7))) - 60 * ease(P(t, TL.ac, .45));
+  const opC = P(t, TL.ac + .2, .35), dxC = -60 * (1 - eOut(P(t, TL.ac + .2, .7)));
+  const groups = [[G3.common, inA, 0], [G3.A, opA, 0], [G3.BC, opBC, 0], [G3.B, opB, dxB], [G3.C, opC, dxC]];
+  const G = (op, dx, inner) => op > .003 ? `<g opacity="${r2(op)}" transform="translate(${r1(dx)},0)">${inner}</g>` : '';
+  // garden
+  const gx0 = lerp(18, -199, k2), gy0 = lerp(37, 465, Math.max(k1, k2));
+  let plan = `<g opacity="${r2(inA)}">` + Rr(r1(gx0), r1(gy0), 258, 830, ` fill="url(#dots)" stroke="${THIN}" stroke-width="1"`) + '</g>';
+  plan += groups.map(([g, op, dx]) => G(op, dx, g.glz.map(q => glz(...q)).join('') + g.lines())).join('');
+  plan += `<g filter="url(#shw)">` + groups.map(([g, op, dx]) => G(op, dx, wallsOut(g.walls))).join('') + '</g>';
+  plan += groups.map(([g, op, dx]) => G(op, dx, wallsIn(g.walls))).join('');
+  const tx = lerp(354, 245, k2);
+  svg.innerHTML = DEFS + BG + `<g transform="translate(${r1(540 - tx)},563)">${plan}</g>` + chrome() + headline(t) + people(t) + chips(t);
 }
 window.renderAt = renderAt; window.DURATION = DURATION; window.SFX = SFX;
 renderAt(0);
