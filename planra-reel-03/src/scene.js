@@ -1,4 +1,4 @@
-// PlanRa — Typologies (plan view): one base module that grows (A 46 m² → A+B 60 m² → A+C 69 m²). 7 s, no voice.
+// PlanRa — Typologies (plan view): one base module that grows (A 46 m² → A+B 56 m² → A+C 66 m²). 7 s, no voice.
 // Design language: /CLAUDE.md (paper, greyscale 3D line render, light section cut, single ochre accent).
 (() => {
 const svg = document.getElementById('s');
@@ -87,19 +87,19 @@ const G3 = {
   },
   A: { walls: [[258, 37, 370, 75], [258, 37, 298, 510]], glz: [], lines: () => '' },
   BC: { walls: [[191, 37, 370, 75], [258, 37, 298, 362], [191, 430, 298, 465], [258, 430, 298, 510]], glz: [], lines: () => '' },
-  B: {
-    walls: [[18, 37, 56, 465], [118, 37, 128, 75], [18, 430, 191, 465]],
-    glz: [[56, 37, 118, 75], [128, 37, 191, 75]],
-    lines: () => singleBed(61, 135, 201, 210) + Bx(61, 210, 96, 250) + Bx(58, 260, 91, 390) + slider(61, 395, 191, 420) + arc(258, 420, 208, 420, 258, 370),
+  // one bedroom unit + corridor in front of it (B); C adds the same unit again to the left
+  Broom: {
+    walls: [[119, 37, 129, 75], [119, 430, 129, 465]],
+    glz: [[58, 37, 119, 75], [129, 37, 191, 75], [58, 430, 119, 465], [129, 430, 191, 465]],
+    lines: () => singleBed(61, 135, 201, 210) + Bx(61, 210, 96, 250) + slider(56, 325, 196, 360)
+      + Ln(51, 355, 196, 355) + Ln(51, 362, 196, 362) + arc(256, 358, 256, 300, 196, 358),
   },
-  C: {
-    walls: [[-199, 37, -161, 465], [-97, 37, -87, 75], [-24, 37, 58, 75], [119, 37, 129, 75], [-97, 430, -87, 465], [-24, 430, 58, 465], [119, 430, 129, 465]],
-    glz: [[-161, 37, -97, 75], [-87, 37, -24, 75], [58, 37, 119, 75], [129, 37, 191, 75], [-161, 430, -97, 465], [-87, 430, -24, 465], [58, 430, 119, 465], [129, 430, 191, 465]],
-    lines: () => singleBed(-152, 135, -9, 210) + Bx(-152, 210, -116, 250) + slider(-154, 325, -19, 360)
-      + singleBed(61, 135, 201, 210) + Bx(61, 210, 96, 250) + slider(56, 325, 196, 360)
-      + Ln(41, 75, 41, 360) + Ln(51, 75, 51, 360)
-      + Ln(-161, 355, -19, 355) + Ln(-161, 362, -19, 362) + Ln(51, 355, 196, 355) + Ln(51, 362, 196, 362)
-      + arc(41, 358, 41, 300, -19, 358) + arc(256, 358, 256, 300, 196, 358),
+  Bedge: { walls: [[13, 37, 51, 465], [13, 37, 58, 75], [13, 430, 58, 465]], glz: [], lines: () => '' },
+  Cx: {
+    walls: [[-199, 37, -161, 465], [-97, 37, -87, 75], [-24, 37, 58, 75], [-97, 430, -87, 465], [-24, 430, 58, 465]],
+    glz: [[-161, 37, -97, 75], [-87, 37, -24, 75], [-161, 430, -97, 465], [-87, 430, -24, 465]],
+    lines: () => singleBed(-151, 135, -11, 210) + Bx(-151, 210, -116, 250) + slider(-156, 325, -16, 360)
+      + Ln(41, 75, 41, 360) + Ln(51, 75, 51, 360) + Ln(-161, 355, -16, 355) + Ln(-161, 362, -16, 362) + arc(44, 358, 44, 300, -16, 358),
   },
 };
 const wallsOut = ws => ws.map(w => Rr(...w, ` fill="${WALLS}" stroke="${WALLS}" stroke-width="3.2"`)).join('');
@@ -163,18 +163,18 @@ function headline(t) {
   const names = ['Module A', 'A + B', 'A + C'];
   const idx = k2 > .5 ? 2 : k1 > .5 ? 1 : 0;
   const sw = idx === 2 ? K2(t) : idx === 1 ? K1(t) : 1, tw = Math.abs(sw - .5) * 2; // text swap fade around the midpoint
-  const area = Math.round(lerp(lerp(46, 60, k1), 69, k2));
+  const area = Math.round(lerp(lerp(46, 56, k1), 66, k2));
   let o = `<g opacity="${r2(pin)}" transform="translate(0,${r1((1 - pin) * 22)})">`;
   o += `<g opacity="${r2(idx === 0 && k1 === 0 ? 1 : tw)}">` + txt(90, 400, names[idx], { f: FH, size: HF, w: 800, ls: HLS }) + '</g>';
   const s = `${area} m²`, w = measure(s, HFONT, HLS);
   o += `<rect x="80" y="${496 - 70}" width="${r1(w + 18)}" height="92" rx="6" fill="${C.dot}"/>` + txt(90, 496, s, { f: FH, size: HF, w: 800, ls: HLS });
   return o + '</g>';
 }
-// typology chips: A 46 · A+B 60 · A+C 69, the current one in ochre
+// typology chips: A 46 · A+B 56 · A+C 66, the current one in ochre
 function chips(t) {
   const k1 = K1(t), k2 = K2(t), pin = eOut(P(t, .35, .5));
   const act = [1 - k1, k1 * (1 - k2), k2];
-  const items = [['A', '46 m²'], ['A+B', '60 m²'], ['A+C', '69 m²']];
+  const items = [['A', '46 m²'], ['A+B', '56 m²'], ['A+C', '66 m²']];
   let o = `<g opacity="${r2(pin)}">`;
   items.forEach(([n, a], i) => {
     const cx = 230 + i * 310, y = 1530, w = 270, h = 66, k = act[i];
@@ -193,12 +193,13 @@ function renderAt(t) {
   const inA = ease(P(t, .08, .55));
   const opA = inA * (1 - P(t, TL.ab, .35));
   const opBC = P(t, TL.ab + .1, .35);
-  const opB = P(t, TL.ab + .1, .35) * (1 - P(t, TL.ac, .3)), dxB = -60 * (1 - eOut(P(t, TL.ab + .1, .7))) - 60 * ease(P(t, TL.ac, .45));
+  const dxB = -60 * (1 - eOut(P(t, TL.ab + .1, .7)));
+  const opBe = opBC * (1 - P(t, TL.ac + .15, .3));
   const opC = P(t, TL.ac + .2, .35), dxC = -60 * (1 - eOut(P(t, TL.ac + .2, .7)));
-  const groups = [[G3.common, inA, 0], [G3.A, opA, 0], [G3.BC, opBC, 0], [G3.B, opB, dxB], [G3.C, opC, dxC]];
+  const groups = [[G3.common, inA, 0], [G3.A, opA, 0], [G3.BC, opBC, 0], [G3.Broom, opBC, dxB], [G3.Bedge, opBe, dxB], [G3.Cx, opC, dxC]];
   const G = (op, dx, inner) => op > .003 ? `<g opacity="${r2(op)}" transform="translate(${r1(dx)},0)">${inner}</g>` : '';
   // garden
-  const gx0 = lerp(18, -199, k2), gy0 = lerp(37, 465, Math.max(k1, k2));
+  const gx0 = lerp(lerp(18, 13, k1), -199, k2), gy0 = lerp(37, 465, Math.max(k1, k2));
   let plan = `<g opacity="${r2(inA)}">` + Rr(r1(gx0), r1(gy0), 258, 830, ` fill="url(#dots)" stroke="${THIN}" stroke-width="1"`) + '</g>';
   plan += groups.map(([g, op, dx]) => G(op, dx, g.glz.map(q => glz(...q)).join('') + g.lines())).join('');
   plan += `<g filter="url(#shw)">` + groups.map(([g, op, dx]) => G(op, dx, wallsOut(g.walls))).join('') + '</g>';
