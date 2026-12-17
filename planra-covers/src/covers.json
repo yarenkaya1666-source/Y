@@ -1,0 +1,128 @@
+[
+ {
+  "id": "01-stair-types",
+  "date": "2026-12-17",
+  "tag": "STAIR TYPES · PLAN + 3D",
+  "big": "6",
+  "unit": "",
+  "box": "stair types",
+  "sub": "Straight to spiral"
+ },
+ {
+  "id": "02-56m2",
+  "date": "2026-12-17",
+  "tag": "FLOOR PLANS · 1 BED",
+  "big": "56",
+  "unit": "m²",
+  "box": "one open room",
+  "sub": "1 bed · 1 bath"
+ },
+ {
+  "id": "03-privacy",
+  "date": "2026-12-15",
+  "tag": "FLOOR PLANS · 3 BED",
+  "big": "3+2",
+  "unit": "",
+  "box": "privacy gradient",
+  "sub": "Public to private"
+ },
+ {
+  "id": "04-97m2-core",
+  "date": "2026-12-14",
+  "tag": "FLOOR PLANS · 3 BED",
+  "big": "97",
+  "unit": "m²",
+  "box": "one wet core",
+  "sub": "Splits the flat in two"
+ },
+ {
+  "id": "05-module",
+  "date": "2026-12-13",
+  "tag": "TYPOLOGIES",
+  "big": "1→3",
+  "unit": "",
+  "box": "one module",
+  "sub": "Three homes"
+ },
+ {
+  "id": "06-farnsworth",
+  "date": "2026-12-12",
+  "tag": "PLANS EXPLAINED · NO. 01",
+  "big": "1951",
+  "unit": "",
+  "box": "Farnsworth",
+  "sub": "Mies van der Rohe"
+ },
+ {
+  "id": "07-3bed-layers",
+  "date": "2026-12-11",
+  "tag": "FLOOR PLANS · 3 BED",
+  "big": "3+2",
+  "unit": "",
+  "box": "layer by layer",
+  "sub": "3 bed · 2 bath"
+ },
+ {
+  "id": "08-room-by-room",
+  "date": "2026-12-10",
+  "tag": "HOME TOUR · JAPANDI",
+  "big": "3D",
+  "unit": "",
+  "box": "room by room",
+  "sub": "Follow the dots"
+ },
+ {
+  "id": "09-62m2-2bed",
+  "date": "2026-12-10",
+  "tag": "FLOOR PLANS · 2 BED",
+  "big": "62",
+  "unit": "m²",
+  "box": "layer by layer",
+  "sub": "2 bed · 1 bath"
+ },
+ {
+  "id": "10-45m2-studio",
+  "date": "2026-12-09",
+  "tag": "FLOOR PLANS · STUDIO",
+  "big": "45",
+  "unit": "m²",
+  "box": "studio",
+  "sub": "Every m² used"
+ },
+ {
+  "id": "11-75m2",
+  "date": "2026-12-08",
+  "tag": "FLOOR PLANS",
+  "big": "75",
+  "unit": "m²",
+  "box": "apartment plan",
+  "sub": "Layout study"
+ },
+ {
+  "id": "12-stair-rule",
+  "date": "2026-12-07",
+  "tag": "STAIR RULES",
+  "big": "63",
+  "unit": "cm",
+  "box": "2R + T",
+  "sub": "Blondel's rule, 1675"
+ },
+ {
+  "id": "13-62m2-trapezoid",
+  "date": "2026-12-06",
+  "tag": "FLOOR PLANS · 2 BED",
+  "big": "62",
+  "unit": "m²",
+  "box": "trapezoid plan",
+  "sub": "One angled wall"
+ },
+ {
+  "id": "14-3bed-open",
+  "date": "2026-12-04",
+  "tag": "FLOOR PLANS · 3 BED",
+  "big": "3+2",
+  "unit": "",
+  "box": "quiet bedroom wing",
+  "sub": "Open living, quiet rooms"
+ }
+]

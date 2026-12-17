@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:M;src:url(../../planra-reel-en/assets/montserrat-latin-900-normal.woff2);font-weight:900}
+@font-face{font-family:M;src:url(../../planra-reel-en/assets/montserrat-latin-800-normal.woff2);font-weight:800}
+@font-face{font-family:M;src:url(../../planra-reel-en/assets/montserrat-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:J;src:url(../../planra-reel-en/assets/jost-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:J;src:url(../../planra-reel-en/assets/jost-latin-500-normal.woff2);font-weight:500}
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;background:#F8F8F6 url(../../planra-reel-en/assets/paper.jpg) center/cover;position:relative;overflow:hidden;font-family:M}
+.logo{position:absolute;left:50%;transform:translateX(-50%);top:330px;display:flex;align-items:center;gap:14px;background:#fff;border-radius:40px;padding:14px 30px 14px 16px;box-shadow:0 6px 22px rgba(0,0,0,.08)}
+.disc{width:44px;height:44px;border-radius:50%;background:#E3E2DD;display:flex;align-items:center;justify-content:center}
+.dot{width:16px;height:16px;border-radius:50%;background:#C7954E}
+.logo span{font-family:J;font-weight:600;font-size:32px;color:#2B2B2A}
+.tag{position:absolute;top:500px;width:100%;text-align:center;font-family:J;font-weight:600;font-size:30px;letter-spacing:5px;color:#6E6D69}
+.mid{position:absolute;top:560px;bottom:520px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.bigrow{display:flex;align-items:flex-start;color:#111}
+.big{font-weight:900;font-size:var(--fs);line-height:.9;letter-spacing:-8px}
+.unit{font-weight:800;font-size:110px;margin:22px 0 0 14px;letter-spacing:-2px}
+.dim{position:relative;height:30px;margin-top:34px;border-top:3px solid #A8742F}
+.dim:before,.dim:after{content:"";position:absolute;top:-17px;width:3px;height:32px;background:#A8742F;transform:rotate(45deg)}
+.dim:before{left:0}.dim:after{right:0}
+.box{margin-top:30px;background:#C7954E;color:#111;font-weight:800;font-size:76px;letter-spacing:-1.5px;padding:10px 30px 16px;border-radius:6px}
+.sub{position:absolute;bottom:470px;width:100%;text-align:center;font-family:J;font-weight:500;font-size:44px;color:#2B2B2A}
+</style></head><body>
+<div class="logo"><div class="disc"><div class="dot"></div></div><span>PlanRa</span></div>
+<div class="tag" id="tag"></div>
+<div class="mid"><div class="bigrow" id="bigrow"><div class="big" id="big"></div><div class="unit" id="unit"></div></div><div class="dim" id="dim"></div><div class="box" id="box"></div></div>
+<div class="sub" id="sub"></div>
+<script>
+window.setCover=c=>{tag.textContent=c.tag;big.textContent=c.big;unit.textContent=c.unit;box.textContent=c.box;sub.textContent=c.sub;
+ const n=c.big.length;document.body.style.setProperty('--fs',(n<=2?420:n<=3?360:n<=4?300:240)+'px');
+ if(!c.unit)unit.style.display='none'; dim.style.width=bigrow.getBoundingClientRect().width+'px';}
+</script></body></html>
